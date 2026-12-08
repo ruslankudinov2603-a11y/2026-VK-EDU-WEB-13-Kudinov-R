@@ -1,0 +1,269 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'css/question.css' %}">
+    <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png">
+    <title>Lemon, Questions</title>
+</head>
+<body>
+    <header>
+        <a href="{% url 'index' %}">
+            <h1>AskLemon</h1>
+        </a>
+
+        <div class="header-search">
+            <form action="{% url 'index' %}" method="get" style="display: contents;">
+                <input type="search" name="q" placeholder="Поиск">
+            </form>
+            <button type="button" onclick="window.location.href='{% url 'ask' %}'">ASK!</button>
+        </div>
+
+        <div class="header-user-info">
+            <div class="header-user-actions">
+                <div>
+                    {% if user.is_authenticated %}
+                        <span>{{ user.username }}</span>
+                        <a href="{% url 'profile' %}">Profile</a>
+                        <a href="{% url 'logout' %}">Logout</a>
+                    {% else %}
+                        <a href="{% url 'login' %}">Login</a>
+                        <a href="{% url 'signup' %}">Register</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+        <div class="page-content">
+            <main class="questions">
+                <article class="question main-question">
+                    <div class="question-voting">
+                        {% if user.is_authenticated %}
+                            <button
+                                type="button"
+                                class="vote-button"
+                                data-url="{% url 'question_like' question.id %}"
+                                aria-label="Нравится"
+                            >▲</button>
+                        {% endif %}
+
+                        <span class="likes-count">{{ question.likes_count }}</span>
+                        <span class="dislikes-count">{{ question.dislikes_count }}</span>
+
+                        {% if user.is_authenticated %}
+                            <button
+                                type="button"
+                                class="vote-button"
+                                data-url="{% url 'question_like' question.id %}"
+                                aria-label="Не нравится"
+                            >▼</button>
+                        {% endif %}
+                    </div>
+                <div class="question-avatar">
+                    <img src="{% static 'img/favicon.png' %}" alt="Аватар автора">
+                </div>
+
+                <div class="question-body">
+                    <h3>{{ question.title }}</h3>
+
+                    <p>{{ question.text }}</p>
+
+                    <div class="question-meta">
+                        <span>Теги:</span>
+                        {% for tag in question.tags.all %}
+                            <a href="{% url 'tag' tag.slug %}">{{ tag.name }}</a>
+                        {% empty %}
+                            <span>Нет тегов</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </article>
+
+            <hr class="question-divider">
+
+            {% for answer in answers %}
+                <article class="question" id="answer-{{ answer.id }}">
+                    <div class="question-voting">
+                        {% if user.is_authenticated %}
+                            <button
+                                type="button"
+                                class="vote-button"
+                                data-url="{% url 'answer_like' answer.id %}"
+                                data-type="answer"
+                                aria-label="Нравится"
+                            >▲</button>
+                        {% endif %}
+
+                        <span class="likes-count">{{ answer.likes_count }}</span>
+                        <span class="dislikes-count">{{ answer.dislikes_count }}</span>
+
+                        {% if user.is_authenticated %}
+                            <button
+                                type="button"
+                                class="vote-button"
+                                data-url="{% url 'answer_like' answer.id %}"
+                                data-type="answer"
+                                aria-label="Не нравится"
+                            >▼</button>
+                        {% endif %}
+                    </div>
+
+                    <div class="question-avatar">
+                        <img src="{% static 'img/favicon.png' %}" alt="Аватар автора">
+                    </div>
+
+                    <div class="question-body">
+                        <h3>{{ answer.author.username }}</h3>
+
+                        <p>{{ answer.text }}</p>
+
+                        {% if user == question.author %}
+                        <label class="answer-correct">
+                            <input
+                                type="checkbox"
+                                class="correct-checkbox"
+                                data-url="{% url 'mark_correct' answer.id %}"
+                                {% if answer.is_correct %}checked{% endif %}
+                            >
+                            Верный ли ответ?
+                        </label>
+                    {% elif answer.is_correct %}
+                        <p>Правильный ответ</p>
+                    {% endif %}
+                    </div>
+                </article>
+            {% empty %}
+                <p>Пока нет ответов на этот вопрос.</p>
+            {% endfor %}
+
+            {% if page_obj.has_other_pages %}
+                <div class="pagination">
+                    {% if page_obj.has_previous %}
+                        <a href="?page={{ page_obj.previous_page_number }}">Назад</a>
+                    {% endif %}
+                    <span>
+                        Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
+                    </span>
+                    {% if page_obj.has_next %}
+                        <a href="?page={{ page_obj.next_page_number }}">Вперёд</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <hr class="question-divider">
+
+            {% if user.is_authenticated %}
+                <form class="answer-form" method="post">
+                    {% csrf_token %}
+                    {{ form.text }}
+                    {{ form.text.errors }}
+                    <button type="submit">Answer</button>
+                </form>
+            {% else %}
+                <p>Чтобы ответить на вопрос, <a href="{% url 'login' %}?next={{ request.path }}">войдите в аккаунт</a>.</p>
+            {% endif %}
+
+        </main>
+
+        <aside class="sidebar">
+            <section class="popular-tags">
+                <h2>Popular Tags</h2>
+
+                <div class="tags">
+                    <a href="#">python</a>
+                    <a href="#">django</a>
+                    <a href="#">MySQL</a>
+                    <a href="#">perl</a>
+                    <a href="#">Technopark</a>
+                    <a href="#">Mail.Ru</a>
+                </div>
+            </section>
+
+            <section class="best-members">
+                <h2>Best Members</h2>
+                <ul>
+                    <li><a href="#">Mr. Freeman</a></li>
+                    <li><a href="#">Dr. House</a></li>
+                    <li><a href="#">Bender</a></li>
+                    <li><a href="#">Queen Victoria</a></li>
+                    <li><a href="#">V. Pupkin</a></li>
+                </ul>
+            </section>
+        </aside>
+    </div>
+
+    <footer class="site-footer">
+        <p>AskLemon — место, где можно задавать вопросы и делиться знаниями.</p>
+        <p>Находи ответы, помогай другим и обсуждай интересные темы.</p>
+        <p>&copy; 2026 AskLemon</p>
+    </footer>
+<script>
+    document.querySelectorAll('.correct-checkbox').forEach(checkbox => {
+        checkbox.addEventListener('change', async () => {
+            try {
+                const response = await fetch(checkbox.dataset.url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                if (!response.ok) {
+                    checkbox.checked = !checkbox.checked;
+                    alert('Не удалось изменить правильный ответ.');
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    checkbox.checked = !checkbox.checked;
+                    alert(data.error);
+                }
+            } catch (error) {
+                checkbox.checked = !checkbox.checked;
+                alert('Ошибка соединения с сервером.');
+            }
+        });
+    });
+</script>
+</body>
+<script>
+document.querySelectorAll('.vote-button[data-url]').forEach(button => {
+    button.addEventListener('click', async () => {
+        const value = button.getAttribute('aria-label') === 'Нравится' ? 1 : -1;
+
+        const formData = new FormData();
+        formData.append('value', value);
+
+        try {
+            const response = await fetch(button.dataset.url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: formData
+            });
+
+            if (!response.ok) {
+                alert('Не удалось проголосовать. Попробуйте ещё раз.');
+                return;
+            }
+
+            const data = await response.json();
+            const container = button.parentElement;
+
+            container.querySelector('.likes-count').textContent = data.likes_count;
+            container.querySelector('.dislikes-count').textContent = data.dislikes_count;
+        } catch (error) {
+            alert('Ошибка соединения с сервером.');
+        }
+    });
+});
+</script>
+</html>
