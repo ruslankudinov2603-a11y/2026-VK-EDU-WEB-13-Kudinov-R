@@ -1,0 +1,83 @@
+services:
+  web:
+    build: .
+    command: python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    env_file:
+      - .env.docker
+    depends_on:
+      - db
+    networks:
+      - asklemon-network
+
+  db:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_DB: asklemon
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - asklemon-network
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    networks:
+      - asklemon-network
+
+  celery:
+    build: .
+    command: celery -A application worker -l info
+    volumes:
+      - .:/app
+    env_file:
+      - .env.docker
+    depends_on:
+      - db
+      - redis
+    networks:
+      - asklemon-network
+
+  celery-beat:
+    build: .
+    command: celery -A application beat -l info
+    volumes:
+      - .:/app
+    env_file:
+      - .env.docker
+    depends_on:
+      - db
+      - redis
+    networks:
+      - asklemon-network
+
+  centrifugo:
+    image: centrifugo/centrifugo:v5
+    command: centrifugo --config=/centrifugo/config.json
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./centrifugo/config.json:/centrifugo/config.json
+    networks:
+      - asklemon-network
+
+  maildev:
+    image: maildev/maildev
+    ports:
+      - "1080:1080"
+      - "1025:1025"
+    networks:
+      - asklemon-network
+
+volumes:
+  postgres_data:
+
+networks:
+  asklemon-network:
+    driver: bridge

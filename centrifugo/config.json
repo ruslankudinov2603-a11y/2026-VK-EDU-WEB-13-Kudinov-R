@@ -1,0 +1,12 @@
+{
+    "log_level": "debug",
+    "token_hmac_secret_key": "asklemon_development_secret_key_2026",
+    "api_key": "asklemon_api_secret_key_2026",
+    "allowed_origins": ["*"],
+    "namespaces": [
+        {
+            "name": "question",
+            "allow_subscribe_for_client": true
+        }
+    ]
+}
