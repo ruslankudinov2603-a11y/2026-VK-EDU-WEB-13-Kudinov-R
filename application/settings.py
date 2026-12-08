@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os
 from dotenv import load_dotenv
 from pathlib import Path
+from celery.schedules import crontab
+
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -141,13 +143,49 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.questions.mail.backends.console.EmailBackend',
-    },
-}
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'maildev'
+EMAIL_PORT = 1025
+EMAIL_USE_TLS = False
+EMAIL_HOST_USER = ''
+EMAIL_HOST_PASSWORD = ''
+DEFAULT_FROM_EMAIL = 'asklemon@example.com'
 
 if DEBUG:
     INTERNAL_IPS = ['127.0.0.1']
 
 LOGIN_URL = '/login/'
+
+# Redis Cache
+CACHES = {
+    'default': {
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': 'redis://redis:6379/0',
+        'OPTIONS': {
+            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+        },
+    },
+}
+
+# Celery
+CELERY_BROKER_URL = 'redis://redis:6379/1'
+CELERY_RESULT_BACKEND = 'redis://redis:6379/1'
+
+CELERY_BEAT_SCHEDULER = 'redbeat.RedBeatScheduler'
+REDBEAT_REDIS_URL = 'redis://redis:6379/2'
+
+CELERY_BEAT_SCHEDULE = {
+    'update-top-tags': {
+        'task': 'questions.tasks.update_top_tags',
+        'schedule': crontab(hour=0, minute=0),
+    },
+    'update-best-members': {
+        'task': 'questions.tasks.update_best_members',
+        'schedule': crontab(hour=0, minute=0),
+    },
+}
+
+
+CENTRIFUGO_TOKEN_SECRET = 'asklemon_development_secret_key_2026'
+CENTRIFUGO_API_KEY = 'asklemon_api_secret_key_2026'
+CENTRIFUGO_API_URL = 'http://centrifugo:8000/api'

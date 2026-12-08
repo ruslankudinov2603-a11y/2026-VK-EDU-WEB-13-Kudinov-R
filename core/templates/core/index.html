@@ -14,8 +14,9 @@
             <h1>AskLemon</h1>
         </a>
         <div class="header-search">
-            <form action="index.html" method="get" style="display: contents;">
-                <input type="search" name="q" placeholder="Поиск">
+            <form action="{% url 'search' %}" method="get" style="display: contents;">
+                <input type="search" id="search-input" name="q" placeholder="Поиск" autocomplete="off">
+                <div id="search-suggestions" class="search-suggestions"></div>
             </form>
             <button type="button" onclick="window.location.href='{% url 'ask' %}'">ASK!</button>
         </div>
@@ -116,23 +117,22 @@
             <h2>Popular Tags</h2>
 
             <div class="tags">
-                <a href="{% url 'tag' 'python' %}">python</a>
-                <a href="{% url 'tag' 'django' %}">django</a>
-                <a href="{% url 'tag' 'MySQL' %}">MySQL</a>
-                <a href="{% url 'tag' 'perl' %}">perl</a>
-                <a href="{% url 'tag' 'Technopark' %}">Technopark</a>
-                <a href="{% url 'tag' 'Mail.Ru' %}">Mail.Ru</a>
+                {% for tag in top_tags %}
+                    <a href="{% url 'tag' tag.slug %}">{{ tag.name }}</a>
+                {% empty %}
+                    <p>Популярных тегов пока нет.</p>
+                {% endfor %}
             </div>
         </section>
 
         <section class="best-members">
             <h2>Best Members</h2>
             <ul>
-                <li><a href="#">Mr. Freeman</a></li>
-                <li><a href="#">Dr. House</a></li>
-                <li><a href="#">Bender</a></li>
-                <li><a href="#">Queen Victoria</a></li>
-                <li><a href="#">V. Pupkin</a></li>
+                {% for member in best_members %}
+                    <li>{{ member.username }} — {{ member.total_likes }}</li>
+                {% empty %}
+                    <li>Пока нет лучших участников.</li>
+                {% endfor %}
             </ul>
         </section>
     </aside>
@@ -142,5 +142,36 @@
     <p>Находи ответы, помогай другим и обсуждай интересные темы.</p>
     <p>&copy; 2026 AskLemon</p>
 </footer>
+<script>
+    const searchInput = document.getElementById('search-input');
+    const suggestions = document.getElementById('search-suggestions');
+    let searchTimeout;
+
+    searchInput.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+
+        const query = this.value.trim();
+
+        if (!query) {
+            suggestions.innerHTML = '';
+            return;
+        }
+
+        searchTimeout = setTimeout(() => {
+            fetch(`/search/suggestions/?q=${encodeURIComponent(query)}`)
+                .then(response => response.json())
+                .then(data => {
+                    suggestions.innerHTML = '';
+
+                    data.results.forEach(item => {
+                        const link = document.createElement('a');
+                        link.href = `/question/${item.id}/`;
+                        link.textContent = item.title;
+                        suggestions.appendChild(link);
+                    });
+                });
+        }, 300);
+    });
+</script>
 </body>
 </html>

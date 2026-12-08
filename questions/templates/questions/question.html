@@ -231,7 +231,6 @@
         });
     });
 </script>
-</body>
 <script>
 document.querySelectorAll('.vote-button[data-url]').forEach(button => {
     button.addEventListener('click', async () => {
@@ -266,4 +265,47 @@ document.querySelectorAll('.vote-button[data-url]').forEach(button => {
     });
 });
 </script>
+{{ centrifugo_token|json_script:"centrifugo-token" }}
+<script src="https://cdn.jsdelivr.net/npm/centrifuge@5/dist/centrifuge.min.js"></script>
+<script>
+    const token = JSON.parse(
+    document.getElementById('centrifugo-token').textContent
+    );
+
+    console.log('Centrifugo token:', token);
+    console.log('Centrifuge library:', typeof Centrifuge);
+
+    if (token) {
+        const centrifuge = new Centrifuge('ws://localhost:8001/connection/websocket', {
+            token: token
+        });
+
+        centrifuge.on('connected', function(ctx) {
+            console.log('Centrifugo connected');
+        });
+
+        centrifuge.on('error', function(ctx) {
+            console.error('Centrifugo error:', ctx);
+        });
+
+        const subscription = centrifuge.newSubscription(`question:{{ question.id }}`);
+
+        subscription.on('subscribed', function(ctx) {
+            console.log('Подписка успешна:', ctx);
+        });
+
+        subscription.on('error', function(ctx) {
+            console.error('Ошибка подписки:', ctx);
+        });
+
+        subscription.on('publication', function(ctx) {
+            alert('Новый ответ от ' + ctx.data.author + ': ' + ctx.data.text);
+            console.log('Новый ответ:', ctx.data);
+        });
+
+        subscription.subscribe();
+        centrifuge.connect();
+    }
+</script>
+</body>
 </html>
